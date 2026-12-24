@@ -1,0 +1,38 @@
+{
+  "name": "stock-buddy",
+  "version": "1.0.0",
+  "description": "Anime desktop companion that watches Indian market news and reads out what moves stocks.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test:pipeline": "node src/testPipeline.js",
+    "dist": "electron-builder --win",
+    "web": "node src/server.js",
+    "check:feeds": "node src/testPipeline.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.local.stockbuddy",
+    "productName": "Stock Buddy",
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "renderer/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

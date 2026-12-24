@@ -1,0 +1,35 @@
+STOCK BUDDY - QUICK START
+=========================
+
+Install Node.js (LTS) from https://nodejs.org  -- one time only.
+Then open a terminal in this folder:
+
+    npm install
+
+PICK ONE:
+
+  A) Localhost website  (fastest, any OS, no setup)
+
+        npm run web
+
+     Open http://localhost:4317
+     Click the page once so the browser allows speech.
+
+  B) Windows desktop companion
+
+        npm start
+
+     Character appears bottom-right, tray icon by the clock.
+
+CHECK THE NEWS PIPELINE FIRST (no Electron, no API key):
+
+        npm run test:pipeline
+
+   Shows which feeds answered, what survived the filter, and what the bot
+   would have said. Run this before trusting the voice.
+
+FILES WORTH READING:
+
+   README.md        how to use it, tune it, fix it
+   BUILD-SPEC.md    full spec -- give this to Antigravity / Cursor / Claude Code
+                    as project context to extend or rebuild the app

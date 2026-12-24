@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stock Buddy</title>
+<style>
+  :root {
+    --ink: #0e1320;
+    --panel: rgba(16, 22, 36, 0.94);
+    --edge: rgba(148, 185, 255, 0.26);
+    --text: #eef3ff;
+    --muted: #9eb0cf;
+    --up: #3ddc8c;
+    --down: #ff6b6b;
+    --accent: #8ab4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; width: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: "Segoe UI Variable Text", "Segoe UI", Calibri, system-ui, sans-serif;
+    color: var(--text);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #stage {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: flex-end; align-items: center;
+    padding: 8px 10px 10px;
+  }
+
+  /* ---------- speech bubble ---------- */
+  #bubble {
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    padding: 13px 15px 12px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 44px rgba(0,0,0,.5);
+    opacity: 0; transform: translateY(10px) scale(.97);
+    transition: opacity .22s ease, transform .22s ease;
+    pointer-events: none;
+    margin-bottom: 6px;
+  }
+  #bubble.show { opacity: 1; transform: none; pointer-events: auto; }
+  #bubble .meta {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--muted); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  #bubble .badge {
+    font-weight: 700; font-size: 11px;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(138, 180, 255, .16); color: #a7c7ff;
+    border: 1px solid rgba(138, 180, 255, .36);
+  }
+  #bubble .badge.up { background: rgba(61,220,140,.14); color: var(--up); border-color: rgba(61,220,140,.3); }
+  #bubble .badge.down { background: rgba(255,107,107,.14); color: var(--down); border-color: rgba(255,107,107,.3); }
+  #bubble .text { font-size: 14px; line-height: 1.45; }
+  #bubble .tickers { margin-top: 7px; display: flex; gap: 5px; flex-wrap: wrap; }
+  #bubble .tick {
+    font-size: 10.5px; font-weight: 600; letter-spacing: .03em;
+    padding: 2px 6px; border-radius: 6px;
+    background: rgba(255,255,255,.07); color: #cfd6e6;
+  }
+  #bubble .acts { margin-top: 10px; display: flex; gap: 6px; }
+  .btn {
+    font: inherit; font-size: 11.5px; font-weight: 600;
+    color: var(--text); background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+    padding: 5px 9px; cursor: pointer;
+  }
+  .btn:hover { background: rgba(255,255,255,.14); }
+  .btn.primary { background: rgba(138, 180, 255, .22); border-color: rgba(138, 180, 255, .48); }
+
+  /* ---------- ask box ---------- */
+  #ask {
+    width: 100%; max-width: 420px;
+    display: none; gap: 6px; margin-bottom: 6px;
+  }
+  #ask.show { display: flex; pointer-events: auto; }
+  #ask input {
+    flex: 1; font: inherit; font-size: 13px;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--edge); border-radius: 10px;
+    padding: 9px 11px; outline: none;
+    backdrop-filter: blur(14px);
+  }
+  #ask input:focus { border-color: rgba(138, 180, 255, .65); }
+
+  /* ---------- quick menu ---------- */
+  #menu {
+    width: 100%; max-width: 420px;
+    background: var(--panel); border: 1px solid var(--edge);
+    border-radius: 14px; padding: 6px; margin-bottom: 6px;
+    backdrop-filter: blur(14px);
+    display: none; flex-direction: column; gap: 2px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.5);
+  }
+  #menu.show { display: flex; pointer-events: auto; }
+  #menu button {
+    text-align: left; font: inherit; font-size: 13px;
+    color: var(--text); background: transparent; border: 0;
+    padding: 8px 10px; border-radius: 9px; cursor: pointer;
+  }
+  #menu button:hover { background: rgba(255,255,255,.08); }
+  #menu .sep { height: 1px; background: var(--edge); margin: 4px 6px; }
+
+  /* ---------- character ---------- */
+  #charWrap {
+    pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer;
+  }
+  #grip {
+    width: 42px; height: 5px; border-radius: 99px;
+    background: rgba(255,255,255,.18);
+    margin-bottom: 4px; opacity: 0;
+    transition: opacity .2s;
+    -webkit-app-region: drag;
+  }
+  #charWrap:hover #grip { opacity: 1; }
+  #char {
+    width: 178px; height: 208px;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(138,180,255,.32));
+    animation: ghostFloat 3.8s ease-in-out infinite;
+    transform-origin: 50% 80%;
+  }
+  @keyframes ghostFloat {
+    0%,100% { transform: translateY(0) rotate(-1deg); }
+    50%     { transform: translateY(-7px) rotate(1.2deg); }
+  }
+  body.mood-up #char, body.expr-bull #char {
+    animation: ghostBounce 2.2s ease-in-out infinite;
+    filter: drop-shadow(0 12px 22px rgba(0,0,0,.45)) drop-shadow(0 0 18px rgba(125,211,252,.48));
+  }
+  @keyframes ghostBounce {
+    0%,100% { transform: translateY(0) rotate(-1.5deg); }
+    50%     { transform: translateY(-10px) rotate(1.5deg); }
+  }
+  body.mood-down #char, body.expr-bear #char {
+    animation: ghostDroop 4.6s ease-in-out infinite;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(148,163,184,.22));
+  }
+  @keyframes ghostDroop {
+    0%,100% { transform: translateY(2px) rotate(-.6deg); }
+    50%     { transform: translateY(-2px) rotate(.6deg); }
+  }
+  body.speaking #char {
+    animation: ghostFloat 2.1s ease-in-out infinite, bobbing .38s ease-in-out infinite;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,.5)) drop-shadow(0 0 20px rgba(167,139,250,.48));
+  }
+  @keyframes bobbing { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+
+  /* waving arm & swirling tail */
+  #armWave { transform-origin: 112px 114px; animation: waveIdle 4.2s ease-in-out infinite; }
+  @keyframes waveIdle { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+  body.mood-up #armWave, body.expr-bull #armWave, body.speaking #armWave, #charWrap:hover #armWave {
+    animation: waveHappy .95s ease-in-out infinite;
+  }
+  @keyframes waveHappy { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(11deg); } }
+  body.mood-down #armWave, body.expr-bear #armWave {
+    transform: rotate(18deg); animation: none;
+  }
+
+  /* blink */
+  .eyelid { transform: scaleY(0); transform-box: fill-box; transform-origin: center; animation: blink 6.2s infinite; }
+  @keyframes blink {
+    0%, 92%, 100% { transform: scaleY(0); }
+    94%, 97%      { transform: scaleY(1); }
+  }
+
+  /* eye & head expressions */
+  #headGroup { transform-origin: 90px 104px; transition: transform .35s ease; }
+  body.expr-think #headGroup { transform: rotate(-6deg); }
+  body.expr-shock #headGroup { transform: translateY(-3px) scale(1.03); }
+  .eyeIris { transform-box: fill-box; transform-origin: center; transition: transform .25s ease; }
+  body.expr-shock .eyeIris { transform: scale(0.84); }
+  body.expr-think .eyeIris { transform: translate(1.5px, -2px); }
+  body.mood-down .eyeIris, body.expr-bear .eyeIris { transform: translateY(1.5px) scale(0.95); }
+
+  /* mouth states */
+  #mouthUp, #mouthDown, #mouthShock, #mouthTalk { opacity: 0; transition: opacity .15s ease; }
+  body.mood-up #mouthIdle, body.expr-bull #mouthIdle,
+  body.mood-down #mouthIdle, body.expr-bear #mouthIdle,
+  body.expr-shock #mouthIdle, body.speaking #mouthIdle { opacity: 0; }
+
+  body.mood-up #mouthUp, body.expr-bull #mouthUp { opacity: 1; }
+  body.mood-down #mouthDown, body.expr-bear #mouthDown { opacity: 1; }
+  body.expr-shock #mouthShock { opacity: 1; }
+  body.expr-shock #mouthUp, body.expr-shock #mouthDown { opacity: 0; }
+
+  #mouthTalk { transform-box: fill-box; transform-origin: center; }
+  body.speaking #mouthTalk { opacity: 1; animation: talk .24s steps(2, jump-none) infinite; }
+  body.speaking #mouthUp, body.speaking #mouthDown, body.speaking #mouthShock { opacity: 0; }
+  @keyframes talk { 0% { transform: scaleY(.52); } 100% { transform: scaleY(1.2); } }
+
+  /* eyebrows */
+  #browL, #browR { transform-box: fill-box; transform-origin: center; transition: transform .3s ease; }
+  body.mood-up #browL, body.expr-bull #browL { transform: translateY(-3px) rotate(-8deg); }
+  body.mood-up #browR, body.expr-bull #browR { transform: translateY(-3px) rotate(8deg); }
+  body.mood-down #browL, body.expr-bear #browL { transform: translateY(2.5px) rotate(-18deg); }
+  body.mood-down #browR, body.expr-bear #browR { transform: translateY(2.5px) rotate(18deg); }
+  body.expr-shock #browL { transform: translateY(-5px) rotate(-12deg); }
+  body.expr-shock #browR { transform: translateY(-5px) rotate(12deg); }
+  body.expr-think #browL { transform: translateY(-3.5px) rotate(-6deg); }
+  body.expr-think #browR { transform: translateY(2px) rotate(-8deg); }
+
+  /* emotion props (blush, sparkles, sweat drop, ! / ?) */
+  .blush { opacity: 0; transition: opacity .35s ease; }
+  body.mood-up .blush, body.expr-bull .blush, #charWrap:hover .blush { opacity: .65; }
+  #sparkles { opacity: 0; transition: opacity .3s ease; }
+  body.mood-up #sparkles, body.expr-bull #sparkles { opacity: 1; }
+  .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 1.6s ease-in-out infinite; }
+  .spark.s2 { animation-delay: .5s; }
+  .spark.s3 { animation-delay: 1s; }
+  @keyframes twinkle { 0%,100% { transform: scale(.75) rotate(0deg); opacity: .6; } 50% { transform: scale(1.2) rotate(18deg); opacity: 1; } }
+
+  #sweatDrop { opacity: 0; transition: opacity .3s ease; }
+  body.mood-down #sweatDrop, body.expr-bear #sweatDrop { opacity: 1; animation: drip 1.8s ease-in-out infinite; }
+  @keyframes drip { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+
+  #badgeShock, #badgeThink { opacity: 0; transition: opacity .2s ease; }
+  body.expr-shock #badgeShock { opacity: 1; animation: popBadge .6s ease-in-out infinite alternate; }
+  body.expr-think #badgeThink { opacity: 1; animation: popBadge .9s ease-in-out infinite alternate; }
+  @keyframes popBadge { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
+
+  #tag {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+    letter-spacing: .08em; text-transform: uppercase;
+    opacity: 0; transition: opacity .2s;
+  }
+  #charWrap:hover #tag { opacity: .92; color: #a7c7ff; }
+</style>
+</head>
+<body class="mood-neutral">
+<div id="stage">
+
+  <div id="bubble" aria-live="polite">
+    <div class="meta">
+      <span class="badge" id="bBadge">news</span>
+      <span id="bSource"></span>
+    </div>
+    <div class="text" id="bText"></div>
+    <div class="tickers" id="bTickers"></div>
+    <div class="acts">
+      <button class="btn primary" id="bOpen">Open story</button>
+      <button class="btn" id="bRepeat">Repeat</button>
+      <button class="btn" id="bDismiss">Dismiss</button>
+    </div>
+  </div>
+
+  <div id="menu">
+    <button data-act="top">Read me the top story</button>
+    <button data-act="brief">Market briefing now</button>
+    <button data-act="poll">Check news now</button>
+    <button data-act="ask">Ask something…</button>
+    <div class="sep"></div>
+    <button data-act="feed">Open news feed</button>
+    <button data-act="settings">Settings</button>
+    <div class="sep"></div>
+    <button data-act="stop">Stop talking</button>
+    <button data-act="hide">Hide character</button>
+  </div>
+
+  <div id="ask">
+    <input id="askInput" type="text" placeholder="Ask about any stock or the market…" />
+    <button class="btn primary" id="askGo">Go</button>
+  </div>
+
+  <div id="charWrap" title="Click for options, drag the bar to move">
+    <div id="grip"></div>
+    <!-- Expressive Casper ghost companion with pearlescent shading and market/alert emotions. -->
+    <svg id="char" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="casperBody" cx="38%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="46%" stop-color="#e8f2ff"/>
+          <stop offset="78%" stop-color="#bdd3ee"/>
+          <stop offset="100%" stop-color="#7c98be"/>
+        </radialGradient>
+        <radialGradient id="casperHead" cx="40%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="50%" stop-color="#edf5ff"/>
+          <stop offset="80%" stop-color="#bed3ee"/>
+          <stop offset="100%" stop-color="#7592b8"/>
+        </radialGradient>
+        <radialGradient id="casperIris" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#c084fc"/>
+          <stop offset="55%" stop-color="#7e22ce"/>
+          <stop offset="100%" stop-color="#3b0764"/>
+        </radialGradient>
+        <radialGradient id="casperAura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#8ab4ff" stop-opacity=".35"/>
+          <stop offset="70%" stop-color="#a78bfa" stop-opacity=".1"/>
+          <stop offset="100%" stop-color="#8ab4ff" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="cEyeL">
+          <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)"/>
+        </clipPath>
+        <clipPath id="cEyeR">
+          <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)"/>
+        </clipPath>
+      </defs>
+
+      <!-- spectral ground glow -->
+      <ellipse cx="86" cy="198" rx="46" ry="8" fill="url(#casperAura)"/>
+
+      <!-- happy sparkles -->
+      <g id="sparkles">
+        <path class="spark s1" d="M 30 56 L 33 63 L 40 66 L 33 69 L 30 76 L 27 69 L 20 66 L 27 63 Z" fill="#ffd166"/>
+        <path class="spark s2" d="M 156 44 L 158 49 L 163 51 L 158 53 L 156 58 L 154 53 L 149 51 L 154 49 Z" fill="#7dd3fc"/>
+        <path class="spark s3" d="M 148 134 L 150 139 L 155 141 L 150 143 L 148 148 L 146 143 L 141 141 L 146 139 Z" fill="#ffd166"/>
+      </g>
+
+      <!-- waving right arm (behind shoulder seam, pivots cleanly) -->
+      <g id="armWave">
+        <path d="M 110 112 Q 130 96 140 78 Q 141 68 145 64 Q 149 62 149 71 Q 154 64 158 66 Q 161 68 156 76 Q 163 72 165 76 Q 166 79 158 84 Q 164 84 163 88 Q 161 92 152 92 Q 138 112 117 127 Z"
+              fill="url(#casperBody)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>
+
+      <!-- ghost torso, outstretched left arm & classic swirling Casper tail -->
+      <path d="M 73 106
+               Q 52 112 38 114
+               Q 33 107 28 109 Q 25 111 30 118
+               Q 20 117 20 121 Q 20 125 29 125
+               Q 20 129 22 133 Q 25 136 33 132
+               Q 27 137 30 140 Q 34 142 42 134
+               Q 56 130 68 128
+               Q 66 146 54 166
+               Q 39 188 55 198
+               Q 76 208 108 197
+               Q 132 188 139 171
+               Q 141 165 135 170
+               Q 121 182 96 184
+               Q 74 185 75 170
+               Q 76 158 96 147
+               Q 119 134 118 116
+               Q 117 107 106 105 Z"
+            fill="url(#casperBody)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- subtle chest/arm crease line like the reference -->
+      <path d="M 55 129 Q 67 129 73 125" fill="none" stroke="#243554" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M 88 175 Q 72 182 65 173" fill="none" stroke="#8aa6cc" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
+
+      <!-- Casper head group -->
+      <g id="headGroup">
+        <!-- main rounded Casper head with puffed cheeks -->
+        <path d="M 52 57
+                 Q 48 27 78 19
+                 Q 111 12 127 36
+                 Q 133 50 129 63
+                 Q 139 74 130 85
+                 Q 125 91 118 89
+                 Q 112 103 94 106
+                 Q 77 107 70 94
+                 Q 61 95 57 87
+                 Q 53 81 56 75
+                 Q 51 67 52 57 Z"
+              fill="url(#casperHead)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round"/>
+
+        <!-- soft forehead specular sheen -->
+        <ellipse cx="75" cy="34" rx="16" ry="7" transform="rotate(-14 75 34)" fill="#ffffff" opacity=".72"/>
+
+        <!-- rosy blush (visible when happy/bullish or hovered) -->
+        <ellipse class="blush" cx="67" cy="83" rx="6.5" ry="3.8" fill="#f472b6"/>
+        <ellipse class="blush" cx="118" cy="79" rx="6.5" ry="3.8" fill="#f472b6"/>
+
+        <!-- eyebrows -->
+        <path id="browL" d="M 65 49 Q 72 44 79 47" fill="none" stroke="#243554" stroke-width="2.1" stroke-linecap="round"/>
+        <path id="browR" d="M 96 44 Q 104 40 112 45" fill="none" stroke="#243554" stroke-width="2.1" stroke-linecap="round"/>
+
+        <!-- left eye -->
+        <g clip-path="url(#cEyeL)">
+          <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)" fill="#ffffff"/>
+          <ellipse cx="76" cy="56" rx="10" ry="5" fill="#d9e7f8" opacity=".65"/>
+          <g class="eyeIris">
+            <ellipse cx="77" cy="69" rx="6.5" ry="8.5" transform="rotate(-6 77 69)" fill="url(#casperIris)"/>
+            <ellipse cx="77" cy="70" rx="3" ry="4" fill="#1e0636"/>
+            <circle cx="74.5" cy="65.5" r="2.5" fill="#ffffff"/>
+            <circle cx="79.5" cy="73.5" r="1.1" fill="#ffffff" opacity=".85"/>
+          </g>
+          <rect class="eyelid" x="63" y="52" width="26" height="30" fill="#e5effc"/>
+        </g>
+        <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)" fill="none" stroke="#243554" stroke-width="2"/>
+
+        <!-- right eye -->
+        <g clip-path="url(#cEyeR)">
+          <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)" fill="#ffffff"/>
+          <ellipse cx="105" cy="53" rx="10" ry="5" fill="#d9e7f8" opacity=".65"/>
+          <g class="eyeIris">
+            <ellipse cx="106" cy="66" rx="6.5" ry="8.5" transform="rotate(-4 106 66)" fill="url(#casperIris)"/>
+            <ellipse cx="106" cy="67" rx="3" ry="4" fill="#1e0636"/>
+            <circle cx="103.5" cy="62.5" r="2.5" fill="#ffffff"/>
+            <circle cx="108.5" cy="70.5" r="1.1" fill="#ffffff" opacity=".85"/>
+          </g>
+          <rect class="eyelid" x="92" y="49" width="26" height="30" fill="#e5effc"/>
+        </g>
+        <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)" fill="none" stroke="#243554" stroke-width="2"/>
+
+        <!-- cute curved Casper nose -->
+        <path d="M 86 78 Q 92 73 98 78" fill="none" stroke="#243554" stroke-width="1.9" stroke-linecap="round"/>
+
+        <!-- mouth: idle friendly Casper smile -->
+        <g id="mouthIdle">
+          <path d="M 81 86 Q 92 90 103 84 Q 98 97 88 96 Q 82 95 81 86 Z" fill="#23314d" stroke="#243554" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M 86 94 Q 92 90 97 93 Q 93 97 86 94 Z" fill="#f4728a"/>
+          <path d="M 79 84 Q 81 86 80 88" fill="none" stroke="#243554" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M 104 82 Q 103 84 105 86" fill="none" stroke="#243554" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- mouth: excited happy grin (mood-up / bullish) -->
+        <g id="mouthUp">
+          <path d="M 78 84 Q 92 90 106 82 Q 102 100 90 99 Q 80 98 78 84 Z" fill="#1f2c47" stroke="#243554" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M 84 95 Q 92 90 99 94 Q 93 100 84 95 Z" fill="#fb7185"/>
+        </g>
+
+        <!-- mouth: sad/worried frown (mood-down / bearish) -->
+        <g id="mouthDown">
+          <path d="M 83 94 Q 92 86 102 93" fill="none" stroke="#243554" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 89 96 Q 92 94 95 96" fill="none" stroke="#7c98be" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+
+        <!-- mouth: surprised gasp (high impact alert) -->
+        <g id="mouthShock">
+          <ellipse cx="92" cy="91" rx="5.5" ry="6.8" fill="#1f2c47" stroke="#243554" stroke-width="2"/>
+          <ellipse cx="92" cy="94" rx="3" ry="2" fill="#f4728a"/>
+        </g>
+
+        <!-- mouth: speaking animation -->
+        <g id="mouthTalk">
+          <ellipse cx="92" cy="90" rx="7.5" ry="6.2" fill="#1f2c47" stroke="#243554" stroke-width="1.9"/>
+          <ellipse cx="92" cy="93" rx="4.5" ry="2.5" fill="#fb7185"/>
+        </g>
+
+        <!-- worry sweat drop (mood-down / bearish) -->
+        <path id="sweatDrop" d="M 55 44 Q 50 53 55 56 Q 60 53 55 44 Z" fill="#7dd3fc" stroke="#243554" stroke-width="1.4"/>
+
+        <!-- alert reaction badges (! and ?) -->
+        <g id="badgeShock">
+          <circle cx="139" cy="27" r="10" fill="#ff6b6b" stroke="#243554" stroke-width="1.8"/>
+          <text x="139" y="31.5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">!</text>
+        </g>
+        <g id="badgeThink">
+          <circle cx="139" cy="27" r="10" fill="#8ab4ff" stroke="#243554" stroke-width="1.8"/>
+          <text x="139" y="31.5" text-anchor="middle" font-size="13" font-weight="800" fill="#0e1320">?</text>
+        </g>
+      </g>
+    </svg>
+    <div id="tag">CASPER · STOCK BUDDY</div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const bubble = $('bubble'), menu = $('menu'), ask = $('ask');
+  let hideTimer = null;
+  let lastItem = null;
+
+  /* ---- click-through management: the window ignores the mouse except
+         where there is something to click. ---- */
+  const hot = () =>
+    bubble.classList.contains('show') ||
+    menu.classList.contains('show') ||
+    ask.classList.contains('show');
+
+  function hoverOn()  { window.buddy.setMouseOver(true); }
+  function hoverOff() { if (!hot()) window.buddy.setMouseOver(false); }
+
+  for (const el of [$('charWrap'), bubble, menu, ask]) {
+    el.addEventListener('mouseenter', hoverOn);
+    el.addEventListener('mouseleave', hoverOff);
+  }
+  // While any panel is open the window must stay clickable.
+  const keepHot = () => window.buddy.setMouseOver(hot());
+
+  let exprTimer = null;
+  function setExpr(cls, ms = 7000) {
+    document.body.classList.remove('expr-bull', 'expr-bear', 'expr-shock', 'expr-think');
+    clearTimeout(exprTimer);
+    if (!cls) return;
+    document.body.classList.add(cls);
+    exprTimer = setTimeout(() => document.body.classList.remove(cls), ms);
+  }
+
+  function showBubble(payload, ttl = 16000) {
+    lastItem = payload;
+    $('bText').textContent = payload.text || '';
+    $('bSource').textContent = payload.source || '';
+    const badge = $('bBadge');
+    const dir = payload.direction;
+    badge.className = 'badge' + (dir === 'up' ? ' up' : dir === 'down' ? ' down' : '');
+    badge.textContent = payload.isBriefing
+      ? 'briefing'
+      : payload.impact != null
+      ? `impact ${payload.impact}`
+      : 'news';
+    if (payload.expr) setExpr(payload.expr, ttl);
+    else if (payload.impact >= 70) {
+      setExpr('expr-shock', 4000);
+      if (dir === 'up' || dir === 'down') {
+        setTimeout(() => setExpr(dir === 'up' ? 'expr-bull' : 'expr-bear', 7000), 4000);
+      }
+    } else if (dir === 'up') setExpr('expr-bull', 8000);
+    else if (dir === 'down') setExpr('expr-bear', 8000);
+
+    const tk = $('bTickers');
+    tk.innerHTML = '';
+    (payload.securities || []).slice(0, 6).forEach((s) => {
+      const d = document.createElement('span');
+      d.className = 'tick';
+      d.textContent = s;
+      tk.appendChild(d);
+    });
+    $('bOpen').style.display = payload.url ? '' : 'none';
+    bubble.classList.add('show');
+    keepHot();
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(dismiss, ttl);
+  }
+
+  function dismiss() {
+    bubble.classList.remove('show');
+    menu.classList.remove('show');
+    ask.classList.remove('show');
+    setExpr(null);
+    window.buddy.setMouseOver(false);
+  }
+
+  $('bDismiss').onclick = dismiss;
+  $('bRepeat').onclick = () => lastItem && window.buddy.speakText(lastItem.text);
+  $('bOpen').onclick = () => lastItem && lastItem.url && window.buddy.openExternal(lastItem.url);
+
+  $('charWrap').addEventListener('click', (e) => {
+    if (e.target.id === 'grip') return;
+    const open = menu.classList.toggle('show');
+    bubble.classList.remove('show');
+    ask.classList.remove('show');
+    keepHot();
+    if (open) clearTimeout(hideTimer);
+  });
+
+  menu.addEventListener('click', (e) => {
+    const act = e.target.dataset?.act;
+    if (!act) return;
+    menu.classList.remove('show');
+    if (act === 'top') window.buddy.speakTop();
+    if (act === 'brief') window.buddy.briefing('midday');
+    if (act === 'poll') { showBubble({ text: 'Checking the wires…', expr: 'expr-think' }, 4000); window.buddy.pollNow(); }
+    if (act === 'ask') { ask.classList.add('show'); $('askInput').focus(); setExpr('expr-think', 15000); }
+    if (act === 'feed') window.buddy.openPanel('feed');
+    if (act === 'settings') window.buddy.openPanel('settings');
+    if (act === 'stop') window.buddy.stopSpeaking();
+    if (act === 'hide') window.buddy.hideBuddy();
+    keepHot();
+  });
+
+  async function submitAsk() {
+    const q = $('askInput').value.trim();
+    if (!q) return;
+    $('askInput').value = '';
+    ask.classList.remove('show');
+    showBubble({ text: 'Thinking…', expr: 'expr-think' }, 30000);
+    try {
+      const res = await window.buddy.ask(q);
+      setExpr(null);
+      showBubble({ text: res.text, source: res.security ? res.security.name : '' }, 22000);
+    } catch (err) {
+      showBubble({ text: 'That did not work: ' + err.message, expr: 'expr-bear' }, 8000);
+    }
+  }
+  $('askGo').onclick = submitAsk;
+  $('askInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitAsk();
+    if (e.key === 'Escape') dismiss();
+  });
+
+  /* ---- events from the main process ---- */
+  window.buddy.on('buddy:say', (p) => showBubble(p, p.isBriefing ? 40000 : 18000));
+  window.buddy.on('buddy:speaking', (on) => document.body.classList.toggle('speaking', !!on));
+  window.buddy.on('buddy:market', (snap) => {
+    const nifty = snap.find((s) => s.symbol === 'NIFTY') || snap[0];
+    if (!nifty || nifty.changePct == null) return;
+    document.body.classList.remove('mood-up', 'mood-down', 'mood-neutral');
+    document.body.classList.add(
+      nifty.changePct > 0.25 ? 'mood-up' : nifty.changePct < -0.25 ? 'mood-down' : 'mood-neutral'
+    );
+  });
+</script>
+</body>
+</html>

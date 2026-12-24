@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: casper-market-radar
+    runtime: node
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: "echo No dependencies required"
+    startCommand: "node src/server.js"
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: CASPER_READONLY
+        value: "1"
+      - key: SB_DATA_DIR
+        value: "./data"
+      - key: CASPER_USER
+        value: "casper"
+      - key: CASPER_PASS
+        value: ""

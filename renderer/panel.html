@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Stock Buddy</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #161a24; --edge: #252b3a;
+    --text: #e9ecf4; --muted: #99a2b6; --accent: #7c9cff;
+    --up: #3ddc8c; --down: #ff6b6b; --warn: #ffc46b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", Calibri, system-ui, sans-serif;
+    font-size: 14px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(15,17,23,.95); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--edge);
+    padding: 12px 18px 0;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+  .spacer { flex: 1; }
+  .tabs { display: flex; gap: 2px; margin-top: 12px; }
+  .tab {
+    font: inherit; font-size: 13px; color: var(--muted);
+    background: transparent; border: 0; border-bottom: 2px solid transparent;
+    padding: 8px 13px; cursor: pointer;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  main { padding: 18px; max-width: 1100px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  button.action {
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    color: var(--text); background: #1d2433;
+    border: 1px solid var(--edge); border-radius: 8px;
+    padding: 7px 12px; cursor: pointer;
+  }
+  button.action:hover { background: #263047; }
+  button.action.primary { background: rgba(124,156,255,.18); border-color: rgba(124,156,255,.45); }
+
+  .snap { display: flex; gap: 8px; }
+  .snap .s { font-size: 12px; color: var(--muted); }
+  .snap .s b { color: var(--text); font-weight: 650; }
+  .snap .s.up b { color: var(--up); } .snap .s.down b { color: var(--down); }
+
+  .item {
+    background: var(--card); border: 1px solid var(--edge);
+    border-radius: 12px; padding: 13px 15px; margin-bottom: 9px;
+  }
+  .item .top { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; flex-wrap: wrap; }
+  .pill {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: rgba(124,156,255,.15); color: var(--accent); border: 1px solid rgba(124,156,255,.3);
+  }
+  .pill.hi { background: rgba(255,107,107,.15); color: var(--down); border-color: rgba(255,107,107,.3); }
+  .pill.mid { background: rgba(255,196,107,.14); color: var(--warn); border-color: rgba(255,196,107,.3); }
+  .src { font-size: 11.5px; color: var(--muted); }
+  .item h3 { margin: 0 0 5px; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+  .item .line { font-size: 13px; color: #c9d1e3; line-height: 1.45; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .tag {
+    font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
+    background: #1f2636; color: #c3cbdd;
+  }
+  .tag.ev { background: #1b2b22; color: #8fe0b4; }
+  .item .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .why {
+    margin-top: 8px; font-size: 11.5px; color: var(--muted);
+    border-top: 1px solid var(--edge); padding-top: 7px; display: none;
+  }
+  .why.show { display: block; }
+
+  fieldset {
+    border: 1px solid var(--edge); border-radius: 12px;
+    padding: 14px 16px 16px; margin: 0 0 14px; background: var(--card);
+  }
+  legend { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 0 6px; }
+  label.f { display: block; margin-bottom: 11px; }
+  label.f span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  label.f .hint { font-size: 11px; color: #6f7892; margin-top: 4px; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width: 100%; font: inherit; font-size: 13px;
+    background: #10141d; color: var(--text);
+    border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: rgba(124,156,255,.6); }
+  textarea { resize: vertical; min-height: 64px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .inline { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+  .inline input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  #status { font-size: 11.5px; color: var(--muted); padding: 8px 18px 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--edge); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  td.ok { color: var(--up); } td.bad { color: var(--down); }
+  .askrow { display: flex; gap: 8px; margin-bottom: 14px; }
+  .askrow input { flex: 1; }
+  #answer { background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Stock Buddy</h1>
+    <div class="snap" id="snap"></div>
+    <div class="spacer"></div>
+    <button class="action" id="pollBtn">Check now</button>
+    <button class="action" id="briefBtn">Briefing</button>
+    <button class="action" id="stopBtn">Stop talking</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="feed">Feed</button>
+    <button class="tab" data-view="askv">Ask</button>
+    <button class="tab" data-view="settings">Settings</button>
+    <button class="tab" data-view="diag">Diagnostics</button>
+  </div>
+</header>
+<div id="status">starting…</div>
+
+<main>
+  <section class="view active" id="feed">
+    <div id="items"><div class="empty">Nothing yet. The first poll runs a few seconds after launch.</div></div>
+  </section>
+
+  <section class="view" id="askv">
+    <div class="askrow">
+      <input id="q" type="text" placeholder="e.g. what's happening with Reliance, or Tata Motors price" />
+      <button class="action primary" id="qGo">Ask</button>
+    </div>
+    <div id="answer" class="empty">Ask about any listed security, or about the market in general.</div>
+  </section>
+
+  <section class="view" id="settings">
+    <fieldset>
+      <legend>Coverage</legend>
+      <label class="f"><span>Priority watchlist (NSE symbols, comma separated)</span>
+        <textarea id="watchlist" placeholder="RELIANCE, HDFCBANK, TATAMOTORS"></textarea>
+        <div class="hint">Coverage is every listed security either way. Anything here gets a +25 priority boost so it surfaces first.</div>
+      </label>
+      <div class="grid2">
+        <label class="f"><span>Feed threshold (0–100)</span><input id="ruleFloor" type="number" min="0" max="100" />
+          <div class="hint">Below this an item never reaches the feed.</div></label>
+        <label class="f"><span>Speak threshold (0–100)</span><input id="speakFloor" type="number" min="0" max="100" />
+          <div class="hint">At or above this it interrupts you out loud.</div></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Timing</legend>
+      <div class="grid2">
+        <label class="f"><span>Poll every (minutes, market hours)</span><input id="pollMinutes" type="number" min="1" max="120" /></label>
+        <label class="f"><span>Poll every (minutes, off hours)</span><input id="pollMinutesOffHours" type="number" min="1" max="240" /></label>
+        <label class="f"><span>Max spoken alerts per hour</span><input id="maxSpokenPerHour" type="number" min="1" max="60" /></label>
+        <label class="f"><span>Quiet hours</span>
+          <div class="row"><input id="quietStart" type="text" placeholder="22:30" /><input id="quietEnd" type="text" placeholder="07:30" /></div>
+        </label>
+      </div>
+      <div class="inline"><input id="quietEnabled" type="checkbox" /><label for="quietEnabled">Silence voice during quiet hours</label></div>
+      <div class="inline"><input id="speakOnlyDuringMarketHours" type="checkbox" /><label for="speakOnlyDuringMarketHours">Only speak during market hours</label></div>
+      <div class="inline"><input id="briefEnabled" type="checkbox" /><label for="briefEnabled">Scheduled briefings</label></div>
+      <div class="grid2">
+        <label class="f"><span>Pre-open</span><input id="bPre" type="text" placeholder="09:05" /></label>
+        <label class="f"><span>Midday</span><input id="bMid" type="text" placeholder="12:30" /></label>
+        <label class="f"><span>Close</span><input id="bClose" type="text" placeholder="15:45" /></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Voice</legend>
+      <div class="grid2">
+        <label class="f"><span>Engine</span>
+          <select id="voiceEngine">
+            <option value="sapi">Windows built-in (no key)</option>
+            <option value="elevenlabs">ElevenLabs</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label class="f"><span>Windows voice</span><select id="sapiVoice"><option value="">System default</option></select></label>
+        <label class="f"><span>Speed (0.5–2.0)</span><input id="voiceRate" type="number" min="0.5" max="2" step="0.1" /></label>
+        <label class="f"><span>Volume (0–100)</span><input id="voiceVolume" type="number" min="0" max="100" /></label>
+        <label class="f"><span>ElevenLabs API key</span><input id="elKey" type="password" placeholder="optional" /></label>
+        <label class="f"><span>ElevenLabs voice ID</span><input id="elVoice" type="text" placeholder="optional" /></label>
+      </div>
+      <button class="action" id="testVoice">Test voice</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Smart filtering (optional)</legend>
+      <div class="grid2">
+        <label class="f"><span>Provider</span>
+          <select id="llmProvider">
+            <option value="none">None — rules only</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </label>
+        <label class="f"><span>Model</span><input id="llmModel" type="text" placeholder="claude-haiku-4-5" /></label>
+      </div>
+      <label class="f"><span>API key</span><input id="llmKey" type="password" placeholder="sk-…" />
+        <div class="hint">Stored locally in your Windows user profile. Without a key the rules filter runs alone, which already drops government and junk news.</div>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Prices</legend>
+      <div class="grid2">
+        <label class="f"><span>Provider</span>
+          <select id="quotesProvider">
+            <option value="yahoo">Yahoo (no key)</option>
+            <option value="dhan">Dhan</option>
+            <option value="none">Off</option>
+          </select>
+        </label>
+        <label class="f"><span>Dhan client ID</span><input id="dhanId" type="text" placeholder="optional" /></label>
+      </div>
+      <label class="f"><span>Dhan access token</span><input id="dhanToken" type="password" placeholder="optional" /></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Character</legend>
+      <div class="grid2">
+        <label class="f"><span>Side of screen</span><select id="side"><option value="right">Right</option><option value="left">Left</option></select>
+          <div class="hint">Takes effect next launch.</div></label>
+      </div>
+      <div class="inline"><input id="reactToMarket" type="checkbox" /><label for="reactToMarket">Expression follows the Nifty</label></div>
+      <div class="inline"><input id="startWithWindows" type="checkbox" /><label for="startWithWindows">Start with Windows</label></div>
+    </fieldset>
+
+    <button class="action primary" id="save">Save settings</button>
+    <span id="saved" style="margin-left:10px;color:var(--up);font-size:12.5px;opacity:0;transition:opacity .2s">Saved</span>
+  </section>
+
+  <section class="view" id="diag">
+    <fieldset>
+      <legend>Securities universe</legend>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Matching runs against every listed symbol. The bundled list is the floor; a refresh pulls the live NSE and BSE masters.</p>
+      <div class="row"><b id="uniSize">–</b><span class="src">symbols loaded</span><div class="spacer"></div>
+        <button class="action" id="refreshUni">Refresh from NSE + BSE</button></div>
+      <pre id="uniLog" style="margin:12px 0 0;font-size:11.5px;color:var(--muted);white-space:pre-wrap"></pre>
+    </fieldset>
+    <fieldset>
+      <legend>Feed health</legend>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Publishers change feed URLs without notice. Run this to see which sources are actually returning items from your network, then turn off the dead ones.</p>
+      <button class="action" id="checkFeeds">Check all feeds</button>
+      <div id="feedTable" style="margin-top:12px"></div>
+    </fieldset>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let cfg = null;
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.onclick = () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === t.dataset.view));
+    };
+  });
+  function openTab(name) {
+    const t = [...document.querySelectorAll('.tab')].find((x) => x.dataset.view === name || (name === 'settings' && x.dataset.view === 'settings'));
+    if (t) t.click();
+  }
+  const params = new URLSearchParams(location.search);
+  if (params.get('tab')) openTab(params.get('tab'));
+  window.buddy.on('panel:tab', openTab);
+
+  /* ---------- feed ---------- */
+  function timeAgo(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (mins < 60) return mins + 'm ago';
+    const h = Math.floor(mins / 60);
+    return h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ago';
+  }
+
+  function renderFeed(items) {
+    const box = $('items');
+    if (!items || !items.length) {
+      box.innerHTML = '<div class="empty">Nothing in the feed yet.</div>';
+      return;
+    }
+    box.innerHTML = items
+      .map((i) => {
+        const cls = i.impact >= 75 ? 'hi' : i.impact >= 55 ? 'mid' : '';
+        const dir = i.direction === 'up' ? ' ▲' : i.direction === 'down' ? ' ▼' : '';
+        const syms = (i.securities || []).filter((s) => s.kind === 'stock').map((s) => `<span class="tag">${esc(s.symbol)}</span>`).join('');
+        const evs = (i.events || []).map((e) => `<span class="tag ev">${esc(e)}</span>`).join('');
+        return `<article class="item" data-id="${esc(i.id)}">
+          <div class="top">
+            <span class="pill ${cls}">${i.impact ?? i.score}${esc(dir)}</span>
+            <span class="src">${esc(i.source)} · ${esc(timeAgo(i.publishedAt))}${i.kind === 'filing' ? ' · filing' : ''}${i.llm ? ' · model-scored' : ''}</span>
+          </div>
+          <h3>${esc(i.title)}</h3>
+          ${i.line && i.line !== i.title ? `<div class="line">${esc(i.line)}</div>` : ''}
+          <div class="tags">${syms}${evs}</div>
+          <div class="acts">
+            <button class="action" data-act="speak">Read aloud</button>
+            ${i.url ? '<button class="action" data-act="open">Open</button>' : ''}
+            <button class="action" data-act="why">Why this scored</button>
+          </div>
+          <div class="why">${esc((i.reasons || []).join(' · '))}</div>
+        </article>`;
+      })
+      .join('');
+  }
+
+  $('items').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const art = e.target.closest('.item');
+    const id = art.dataset.id;
+    const act = btn.dataset.act;
+    if (act === 'speak') window.buddy.speakItem(id);
+    if (act === 'why') art.querySelector('.why').classList.toggle('show');
+    if (act === 'open') {
+      const item = (window.__feed || []).find((x) => x.id === id);
+      if (item && item.url) window.buddy.openExternal(item.url);
+    }
+  });
+
+  window.buddy.on('feed:items', (items) => { window.__feed = items; renderFeed(items); });
+  window.buddy.on('status', (s) => {
+    const bits = [];
+    if (s.phase) bits.push(s.phase);
+    if (s.universe) bits.push(s.universe + ' symbols');
+    if (s.collected != null) bits.push(s.collected + ' collected, ' + (s.kept ?? 0) + ' kept');
+    if (s.spoke) bits.push(s.spoke + ' spoken');
+    if (s.nextInMinutes) bits.push('next check in ' + s.nextInMinutes + 'm');
+    if (s.feedErrors && s.feedErrors.length) bits.push(s.feedErrors.length + ' feed error(s) — see Diagnostics');
+    if (s.error) bits.push('error: ' + s.error);
+    $('status').textContent = bits.join(' · ');
+  });
+
+  $('pollBtn').onclick = async () => { $('status').textContent = 'checking…'; await window.buddy.pollNow(); load(); };
+  $('briefBtn').onclick = () => window.buddy.briefing('midday');
+  $('stopBtn').onclick = () => window.buddy.stopSpeaking();
+
+  /* ---------- ask ---------- */
+  async function doAsk() {
+    const q = $('q').value.trim();
+    if (!q) return;
+    $('answer').className = '';
+    $('answer').textContent = 'Thinking…';
+    try {
+      const res = await window.buddy.ask(q);
+      $('answer').textContent = res.text || 'No answer.';
+    } catch (err) {
+      $('answer').textContent = 'Failed: ' + err.message;
+    }
+  }
+  $('qGo').onclick = doAsk;
+  $('q').addEventListener('keydown', (e) => e.key === 'Enter' && doAsk());
+
+  /* ---------- settings ---------- */
+  function fill(c) {
+    cfg = c;
+    $('watchlist').value = (c.watchlist || []).join(', ');
+    $('ruleFloor').value = c.ruleFloor;
+    $('speakFloor').value = c.speakFloor;
+    $('pollMinutes').value = c.pollMinutes;
+    $('pollMinutesOffHours').value = c.pollMinutesOffHours;
+    $('maxSpokenPerHour').value = c.maxSpokenPerHour;
+    $('quietStart').value = c.quietHours.start;
+    $('quietEnd').value = c.quietHours.end;
+    $('quietEnabled').checked = !!c.quietHours.enabled;
+    $('speakOnlyDuringMarketHours').checked = !!c.speakOnlyDuringMarketHours;
+    $('briefEnabled').checked = !!c.briefings.enabled;
+    $('bPre').value = c.briefings.preOpen;
+    $('bMid').value = c.briefings.midday;
+    $('bClose').value = c.briefings.close;
+    $('voiceEngine').value = c.voice.engine;
+    $('voiceRate').value = c.voice.rate;
+    $('voiceVolume').value = c.voice.volume;
+    $('elKey').value = c.voice.elevenLabsKey || '';
+    $('elVoice').value = c.voice.elevenLabsVoiceId || '';
+    $('llmProvider').value = c.llm.provider;
+    $('llmModel').value = c.llm.model || '';
+    $('llmKey').value = c.llm.apiKey || '';
+    $('quotesProvider').value = c.quotes.provider === 'none' ? 'none' : c.quotes.provider;
+    $('dhanId').value = c.quotes.dhanClientId || '';
+    $('dhanToken').value = c.quotes.dhanAccessToken || '';
+    $('side').value = c.character.side;
+    $('reactToMarket').checked = !!c.character.reactToMarket;
+    $('startWithWindows').checked = !!c.startWithWindows;
+    const sel = $('sapiVoice');
+    if (c.voice.sapiVoice && ![...sel.options].some((o) => o.value === c.voice.sapiVoice)) {
+      sel.add(new Option(c.voice.sapiVoice, c.voice.sapiVoice));
+    }
+    sel.value = c.voice.sapiVoice || '';
+  }
+
+  $('save').onclick = async () => {
+    const patch = {
+      watchlist: $('watchlist').value.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
+      ruleFloor: Number($('ruleFloor').value),
+      speakFloor: Number($('speakFloor').value),
+      pollMinutes: Number($('pollMinutes').value),
+      pollMinutesOffHours: Number($('pollMinutesOffHours').value),
+      maxSpokenPerHour: Number($('maxSpokenPerHour').value),
+      quietHours: { start: $('quietStart').value, end: $('quietEnd').value, enabled: $('quietEnabled').checked },
+      speakOnlyDuringMarketHours: $('speakOnlyDuringMarketHours').checked,
+      briefings: { enabled: $('briefEnabled').checked, preOpen: $('bPre').value, midday: $('bMid').value, close: $('bClose').value },
+      voice: {
+        engine: $('voiceEngine').value,
+        sapiVoice: $('sapiVoice').value,
+        rate: Number($('voiceRate').value),
+        volume: Number($('voiceVolume').value),
+        elevenLabsKey: $('elKey').value.trim(),
+        elevenLabsVoiceId: $('elVoice').value.trim()
+      },
+      llm: { provider: $('llmProvider').value, model: $('llmModel').value.trim(), apiKey: $('llmKey').value.trim() },
+      quotes: { provider: $('quotesProvider').value, dhanClientId: $('dhanId').value.trim(), dhanAccessToken: $('dhanToken').value.trim() },
+      character: { side: $('side').value, reactToMarket: $('reactToMarket').checked },
+      startWithWindows: $('startWithWindows').checked
+    };
+    await window.buddy.saveConfig(patch);
+    $('saved').style.opacity = 1;
+    setTimeout(() => ($('saved').style.opacity = 0), 1600);
+  };
+
+  $('testVoice').onclick = () =>
+    window.buddy.speakText('Reliance Industries reported a twelve percent rise in quarterly net profit.');
+
+  /* ---------- diagnostics ---------- */
+  $('refreshUni').onclick = async () => {
+    $('uniLog').textContent = 'refreshing…';
+    const r = await window.buddy.refreshUniverse();
+    $('uniSize').textContent = r.size;
+    $('uniLog').textContent = (r.log || []).join('\n');
+  };
+  $('checkFeeds').onclick = async () => {
+    $('feedTable').innerHTML = '<div class="src">checking all feeds, this takes a few seconds…</div>';
+    const rows = await window.buddy.feedHealth();
+    $('feedTable').innerHTML =
+      '<table><tr><th>Source</th><th>Status</th><th>Items</th><th>Error</th></tr>' +
+      rows
+        .map(
+          (r) =>
+            `<tr><td>${esc(r.name)}</td><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'OK' : 'FAIL'}</td><td>${r.items}</td><td class="src">${esc(r.error || '')}</td></tr>`
+        )
+        .join('') +
+      '</table>';
+  };
+
+  /* ---------- boot ---------- */
+  async function load() {
+    const [c, feed, size, snap] = await Promise.all([
+      window.buddy.getConfig(),
+      window.buddy.getFeed(),
+      window.buddy.universeSize(),
+      window.buddy.snapshot().catch(() => [])
+    ]);
+    fill(c);
+    window.__feed = feed;
+    renderFeed(feed);
+    $('uniSize').textContent = size;
+    $('snap').innerHTML = (snap || [])
+      .map((s) => `<span class="s ${s.changePct >= 0 ? 'up' : 'down'}">${esc(s.label)} <b>${s.price} (${s.changePct >= 0 ? '+' : ''}${s.changePct}%)</b></span>`)
+      .join('');
+    window.buddy.listVoices().then((vs) => {
+      const sel = $('sapiVoice');
+      vs.forEach((v) => { if (![...sel.options].some((o) => o.value === v)) sel.add(new Option(v, v)); });
+      if (cfg) sel.value = cfg.voice.sapiVoice || '';
+    });
+  }
+  window.buddy.on('config:changed', fill);
+  load();
+</script>
+</body>
+</html>
