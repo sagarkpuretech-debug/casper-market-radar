@@ -40,7 +40,13 @@ const FEEDS = [
   { id: 'bt-markets',   name: 'Business Today Markets',   url: 'https://www.businesstoday.in/rssfeeds/?id=225346',        weight: 0.9 },
   { id: 'fe-markets',   name: 'Financial Express Markets', url: 'https://www.financialexpress.com/market/feed/',          weight: 0.9 },
   { id: 'reuters-in',   name: 'Reuters India Business',   url: 'https://www.reutersagency.com/feed/?best-sectors=business-finance&post_type=best', weight: 0.9 },
-  { id: 'ndtvprofit',   name: 'NDTV Profit Markets',      url: 'https://www.ndtvprofit.com/stories.rss',                  weight: 1.0 }
+  { id: 'ndtvprofit',   name: 'NDTV Profit Markets',      url: 'https://www.ndtvprofit.com/stories.rss',                  weight: 1.0 },
+  // US stock market feeds
+  { id: 'cnbc-us-investing', name: 'CNBC US Investing',   url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839069', weight: 1.05, market: 'us' },
+  { id: 'cnbc-us-earnings',  name: 'CNBC US Earnings',    url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135', weight: 1.15, market: 'us' },
+  { id: 'cnbc-us-finance',   name: 'CNBC US Finance',     url: 'https://www.cnbc.com/id/10000664/device/rss/rss.html', weight: 1.0, market: 'us' },
+  { id: 'mw-topstories',     name: 'MarketWatch US',      url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories', weight: 1.05, market: 'us' },
+  { id: 'gnews-us-stocks',   name: 'US Stocks News',      url: 'https://news.google.com/rss/search?q=US+stocks+OR+Wall+Street+OR+Nasdaq+OR+%22S%26P+500%22+when:1d&hl=en-US&gl=US&ceid=US:en', weight: 1.0, market: 'us' }
 ];
 
 /* ------------------------------------------------------------------ */
@@ -173,7 +179,8 @@ function parseFeed(xml, feed) {
       source: feed.name,
       sourceId: feed.id,
       sourceWeight: feed.weight,
-      kind: 'news'
+      kind: 'news',
+      ...(feed.market ? { market: feed.market } : {})
     });
   }
   return items;

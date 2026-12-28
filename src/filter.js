@@ -78,12 +78,14 @@ const MARKET_CATEGORIES = [
   [/\b(ETFs?|exchange[- ]traded funds?|gold etfs?|silver etfs?|nifty bees|index etfs?)\b/i, 26, 'etf'],
   [/\b(F&O|futures? (?:&|and) options?|open interest|put[- ]call ratio|PCR|F&O ban|weekly expiry|monthly expiry|India VIX|option chain|call writing|put writing|rollover)\b/i, 24, 'fno'],
   [/\b(MCX|COMEX|bullion|crude oil|Brent|WTI|natural gas|OPEC|commodit(?:y|ies)|(?:gold|silver|copper|aluminium|aluminum|zinc|nickel) (?:futures?|prices?|rall(?:y|ies)|drops?|falls?|surges?|slips?|jumps?))\b/i, 24, 'commodity'],
-  [/\b(nifty\s*50|sensex|bank nifty|nifty bank|nifty it|gift nifty|nifty midcap|nifty smallcap|benchmark indices|dalal street)\b/i, 22, 'indices']
+  [/\b(nifty\s*50|sensex|bank nifty|nifty bank|nifty it|gift nifty|nifty midcap|nifty smallcap|benchmark indices|dalal street)\b/i, 22, 'indices'],
+  [/\b(wall street|nasdaq|s&p\s*500|dow jones|nyse|us stocks?|us market(?:s)?|us equities|fed(?:eral reserve)?|fomc|apple\s+(?:inc\.?|shares?|stock|earnings|iphone|mac)|nvidia|microsoft|amazon|alphabet|meta platforms?|tesla|amd|intel|netflix|palantir|berkshire)\b/i, 24, 'us-stocks']
 ];
 
-function detectCategories(text, stocks, indices, events) {
+function detectCategories(text, stocks, indices, events, isUsFeed = false) {
   const cats = new Set();
   if (stocks.length) cats.add('stocks');
+  if (isUsFeed) cats.add('us-stocks');
   for (const [re, , cat] of MARKET_CATEGORIES) {
     if (re.test(text)) cats.add(cat);
   }
@@ -103,6 +105,7 @@ function hoursAgo(iso) {
 function rulesPass(item, securitiesIndex, config = {}) {
   const text = `${item.title}. ${item.summary || ''}`;
   const titleText = item.title;
+  const isUsFeed = item.market === 'us';
 
   const securities = securitiesIndex.match(text);
   const stocks = securities.filter((s) => s.kind === 'stock');
@@ -162,6 +165,11 @@ function rulesPass(item, securitiesIndex, config = {}) {
           break;
         }
       }
+    }
+    if (!rescued && !noiseHit && isUsFeed && (!govish || events.length > 0)) {
+      score += 28;
+      reasons.push('US stock market news (+28)');
+      rescued = true;
     }
     if (!rescued) {
       if (govish) {
@@ -233,7 +241,7 @@ function rulesPass(item, securitiesIndex, config = {}) {
   score = Math.max(0, Math.min(100, score));
   const floor = config.ruleFloor ?? 28;
   const priority = score >= 70 || (onWatchlist.length && score >= 50) ? 'P0' : score >= 48 ? 'P1' : 'P2';
-  const categories = detectCategories(text, stocks, indices, events);
+  const categories = detectCategories(text, stocks, indices, events, isUsFeed);
 
   return {
     keep: score >= floor,

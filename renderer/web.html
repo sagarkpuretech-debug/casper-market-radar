@@ -704,11 +704,12 @@
     <div class="toolbar">
       <div class="search-box">
         <span class="search-icon">&#128269;</span>
-        <input id="feedSearch" type="text" placeholder="Filter by stock (e.g. RELIANCE, TCS), headline, or event…" />
+        <input id="feedSearch" type="text" placeholder="Filter by stock (e.g. RELIANCE, TCS, NVDA), headline, or event…" />
       </div>
       <div class="chips" id="filterChips">
         <button class="chip active" data-filter="all">All <span class="cnt" id="cntAll">0</span></button>
         <button class="chip" data-filter="stocks">Stocks <span class="cnt" id="cntStocks">0</span></button>
+        <button class="chip" data-filter="us-stocks">US Stocks <span class="cnt" id="cntUs">0</span></button>
         <button class="chip" data-filter="filing">Before Publisher <span class="cnt" id="cntFiling">0</span></button>
         <button class="chip" data-filter="ipo">IPO <span class="cnt" id="cntIpo">0</span></button>
         <button class="chip" data-filter="mutual-fund">Mutual Fund <span class="cnt" id="cntMf">0</span></button>
@@ -1180,14 +1181,16 @@ function getPrio(i) {
 }
 function hasStock(i) { return (i.securities || []).some(s => s.kind === 'stock'); }
 const CAT_LABELS = {
-  'stocks': 'Stocks', 'ipo': 'IPO', 'mutual-fund': 'Mutual Fund',
+  'stocks': 'Stocks', 'us-stocks': 'US Stocks', 'ipo': 'IPO', 'mutual-fund': 'Mutual Fund',
   'etf': 'ETF', 'fno': 'F&O', 'commodity': 'Commodity', 'indices': 'Indices'
 };
 function getCats(i) {
   if (Array.isArray(i.categories) && i.categories.length) return i.categories;
   const cats = [];
   if (hasStock(i)) cats.push('stocks');
+  if (i.market === 'us') cats.push('us-stocks');
   const txt = `${i.title || ''} ${i.summary || ''}`;
+  if (/\b(wall street|nasdaq|s&p\s*500|dow jones|nyse|us stocks?|us market(?:s)?|federal reserve|fomc|apple\s+(?:inc\.?|shares?|stock|earnings|iphone|mac)|nvidia|microsoft|amazon|alphabet|tesla|amd|netflix|palantir)\b/i.test(txt)) cats.push('us-stocks');
   if (/\b(IPO|FPO|DRHP|GMP|anchor book|listing)\b/i.test(txt) || (i.events || []).includes('ipo')) cats.push('ipo');
   if (/\b(mutual funds?|AMFI|NFO|SIP inflows?|equity funds?|debt funds?)\b/i.test(txt)) cats.push('mutual-fund');
   if (/\b(ETFs?|exchange[- ]traded fund|gold etf|silver etf)\b/i.test(txt)) cats.push('etf');
@@ -1243,6 +1246,7 @@ function renderFeed(allItems) {
   const items = allItems || [];
   const p0Count = items.filter(i => getPrio(i) === 'P0').length;
   const stockCount = items.filter(i => getCats(i).includes('stocks')).length;
+  const usCount = items.filter(i => getCats(i).includes('us-stocks')).length;
   const ipoCount = items.filter(i => getCats(i).includes('ipo')).length;
   const mfCount = items.filter(i => getCats(i).includes('mutual-fund')).length;
   const etfCount = items.filter(i => getCats(i).includes('etf')).length;
@@ -1254,6 +1258,7 @@ function renderFeed(allItems) {
 
   $('cntAll').textContent = items.length;
   $('cntStocks').textContent = stockCount;
+  $('cntUs').textContent = usCount;
   $('cntFiling').textContent = filingCount;
   $('cntIpo').textContent = ipoCount;
   $('cntMf').textContent = mfCount;
