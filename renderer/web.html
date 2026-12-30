@@ -514,7 +514,7 @@
     background: var(--card); border: 1px dashed var(--edge); border-radius: var(--radius);
   }
 
-  /* ---------- Floating Casper Companion Dock (bottom-left so right Priority Rail stays clear) ---------- */
+  /* ---------- Floating Alert Toast (bottom-left so right Priority Rail stays clear) ---------- */
   #dock {
     position: fixed; left: 20px; bottom: 16px; z-index: 40;
     display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -538,95 +538,6 @@
   #bubble .text { font-size: 13.5px; line-height: 1.5; }
   #bubble .acts { margin-top: 10px; display: flex; gap: 6px; }
 
-  .casper-stage {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-    pointer-events: auto;
-  }
-  .casper-controls {
-    display: flex; gap: 4px; opacity: 0; transform: translateY(4px);
-    transition: opacity .2s ease, transform .2s ease;
-  }
-  .casper-stage:hover .casper-controls { opacity: 1; transform: none; }
-  .mini-pill {
-    font: inherit; font-size: 11px; font-weight: 600;
-    color: var(--text); background: color-mix(in srgb, var(--card) 92%, transparent);
-    border: 1px solid var(--edge); border-radius: 999px; padding: 4px 9px; cursor: pointer;
-    backdrop-filter: blur(10px);
-  }
-  .mini-pill:hover { border-color: var(--accent); color: var(--accent); }
-  #dock.minimized #char { display: none; }
-  #dock.minimized .casper-controls { opacity: 1; transform: none; }
-
-  #char {
-    width: 152px; height: 178px; cursor: pointer;
-    filter: drop-shadow(0 10px 18px rgba(0,0,0,.38)) drop-shadow(0 0 12px rgba(138,180,255,.28));
-    animation: ghostFloat 3.8s ease-in-out infinite; transform-origin: 50% 80%;
-  }
-  @keyframes ghostFloat { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-7px) rotate(1.2deg)} }
-  body.mood-up #char, body.expr-bull #char {
-    animation: ghostBounce 2.2s ease-in-out infinite;
-    filter: drop-shadow(0 12px 20px rgba(0,0,0,.35)) drop-shadow(0 0 16px rgba(125,211,252,.45));
-  }
-  @keyframes ghostBounce { 0%,100%{transform:translateY(0) rotate(-1.5deg)} 50%{transform:translateY(-10px) rotate(1.5deg)} }
-  body.mood-down #char, body.expr-bear #char {
-    animation: ghostDroop 4.6s ease-in-out infinite;
-    filter: drop-shadow(0 10px 18px rgba(0,0,0,.42)) drop-shadow(0 0 10px rgba(148,163,184,.2));
-  }
-  @keyframes ghostDroop { 0%,100%{transform:translateY(2px) rotate(-.6deg)} 50%{transform:translateY(-2px) rotate(.6deg)} }
-  body.speaking #char {
-    animation: ghostFloat 2.1s ease-in-out infinite, bobbing .38s ease-in-out infinite;
-    filter: drop-shadow(0 12px 22px rgba(0,0,0,.42)) drop-shadow(0 0 18px rgba(167,139,250,.48));
-  }
-  @keyframes bobbing { 0%,100%{translate:0 0} 50%{translate:0 -3px} }
-  #armWave { transform-origin: 112px 114px; animation: waveIdle 4.2s ease-in-out infinite; }
-  @keyframes waveIdle { 0%,100%{transform:rotate(-3deg)} 50%{transform:rotate(5deg)} }
-  body.mood-up #armWave, body.expr-bull #armWave, body.speaking #armWave, #char:hover #armWave { animation: waveHappy .95s ease-in-out infinite; }
-  @keyframes waveHappy { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(11deg)} }
-  body.mood-down #armWave, body.expr-bear #armWave { transform: rotate(18deg); animation: none; }
-  .eyelid { transform: scaleY(0); transform-box: fill-box; transform-origin: center; animation: blink 6.2s infinite; }
-  @keyframes blink { 0%,92%,100%{transform:scaleY(0)} 94%,97%{transform:scaleY(1)} }
-  #headGroup { transform-origin: 90px 104px; transition: transform .35s ease; }
-  body.expr-think #headGroup { transform: rotate(-6deg); }
-  body.expr-shock #headGroup { transform: translateY(-3px) scale(1.03); }
-  .eyeIris { transform-box: fill-box; transform-origin: center; transition: transform .25s ease; }
-  body.expr-shock .eyeIris { transform: scale(.84); }
-  body.expr-think .eyeIris { transform: translate(1.5px,-2px); }
-  body.mood-down .eyeIris, body.expr-bear .eyeIris { transform: translateY(1.5px) scale(.95); }
-  #mouthUp,#mouthDown,#mouthShock,#mouthTalk { opacity: 0; transition: opacity .15s ease; }
-  body.mood-up #mouthIdle, body.expr-bull #mouthIdle,
-  body.mood-down #mouthIdle, body.expr-bear #mouthIdle,
-  body.expr-shock #mouthIdle, body.speaking #mouthIdle { opacity: 0; }
-  body.mood-up #mouthUp, body.expr-bull #mouthUp { opacity: 1; }
-  body.mood-down #mouthDown, body.expr-bear #mouthDown { opacity: 1; }
-  body.expr-shock #mouthShock { opacity: 1; }
-  body.expr-shock #mouthUp, body.expr-shock #mouthDown { opacity: 0; }
-  #mouthTalk { transform-box: fill-box; transform-origin: center; }
-  body.speaking #mouthTalk { opacity: 1; animation: talk .24s steps(2,jump-none) infinite; }
-  body.speaking #mouthUp, body.speaking #mouthDown, body.speaking #mouthShock { opacity: 0; }
-  @keyframes talk { 0%{transform:scaleY(.52)} 100%{transform:scaleY(1.2)} }
-  #browL,#browR { transform-box: fill-box; transform-origin: center; transition: transform .3s ease; }
-  body.mood-up #browL, body.expr-bull #browL { transform: translateY(-3px) rotate(-8deg); }
-  body.mood-up #browR, body.expr-bull #browR { transform: translateY(-3px) rotate(8deg); }
-  body.mood-down #browL, body.expr-bear #browL { transform: translateY(2.5px) rotate(-18deg); }
-  body.mood-down #browR, body.expr-bear #browR { transform: translateY(2.5px) rotate(18deg); }
-  body.expr-shock #browL { transform: translateY(-5px) rotate(-12deg); }
-  body.expr-shock #browR { transform: translateY(-5px) rotate(12deg); }
-  body.expr-think #browL { transform: translateY(-3.5px) rotate(-6deg); }
-  body.expr-think #browR { transform: translateY(2px) rotate(-8deg); }
-  .blush { opacity: 0; transition: opacity .35s ease; }
-  body.mood-up .blush, body.expr-bull .blush, #char:hover .blush { opacity: .65; }
-  #sparkles { opacity: 0; transition: opacity .3s ease; }
-  body.mood-up #sparkles, body.expr-bull #sparkles { opacity: 1; }
-  .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 1.6s ease-in-out infinite; }
-  .spark.s2 { animation-delay: .5s; } .spark.s3 { animation-delay: 1s; }
-  @keyframes twinkle { 0%,100%{transform:scale(.75) rotate(0deg);opacity:.6} 50%{transform:scale(1.2) rotate(18deg);opacity:1} }
-  #sweatDrop { opacity: 0; transition: opacity .3s ease; }
-  body.mood-down #sweatDrop, body.expr-bear #sweatDrop { opacity: 1; animation: drip 1.8s ease-in-out infinite; }
-  @keyframes drip { 0%,100%{transform:translateY(0)} 50%{transform:translateY(3px)} }
-  #badgeShock,#badgeThink { opacity: 0; transition: opacity .2s ease; }
-  body.expr-shock #badgeShock { opacity: 1; animation: popBadge .6s ease-in-out infinite alternate; }
-  body.expr-think #badgeThink { opacity: 1; animation: popBadge .9s ease-in-out infinite alternate; }
-  @keyframes popBadge { 0%{transform:translateY(0)} 100%{transform:translateY(-3px)} }
 </style>
 </head>
 <body class="mood-neutral">
@@ -856,7 +767,7 @@
   </section>
 </main>
 
-<!-- ==================== FLOATING CASPER DOCK ==================== -->
+<!-- ==================== FLOATING ALERT TOAST ==================== -->
 <div id="dock">
   <div id="bubble">
     <div class="meta"><span class="b-pill" id="bBadge">news</span><span id="bSource"></span></div>
@@ -865,162 +776,6 @@
       <button class="btn" id="bRepeat">Repeat</button>
       <button class="btn" id="bDismiss">Dismiss</button>
     </div>
-  </div>
-  <div class="casper-stage">
-    <div class="casper-controls">
-      <button class="mini-pill" id="cGreet">Wave</button>
-      <button class="mini-pill" id="cToggle">Minimize</button>
-    </div>
-    <!-- Expressive Casper ghost companion with pearlescent shading and market/alert emotions. -->
-    <svg id="char" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg" title="Click Casper to check live news">
-      <defs>
-        <radialGradient id="casperBody" cx="38%" cy="30%" r="68%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="46%" stop-color="#e8f2ff"/>
-          <stop offset="78%" stop-color="#bdd3ee"/>
-          <stop offset="100%" stop-color="#7c98be"/>
-        </radialGradient>
-        <radialGradient id="casperHead" cx="40%" cy="32%" r="65%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="50%" stop-color="#edf5ff"/>
-          <stop offset="80%" stop-color="#bed3ee"/>
-          <stop offset="100%" stop-color="#7592b8"/>
-        </radialGradient>
-        <radialGradient id="casperIris" cx="38%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#c084fc"/>
-          <stop offset="55%" stop-color="#7e22ce"/>
-          <stop offset="100%" stop-color="#3b0764"/>
-        </radialGradient>
-        <radialGradient id="casperAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#8ab4ff" stop-opacity=".35"/>
-          <stop offset="70%" stop-color="#a78bfa" stop-opacity=".1"/>
-          <stop offset="100%" stop-color="#8ab4ff" stop-opacity="0"/>
-        </radialGradient>
-        <clipPath id="cEyeL">
-          <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)"/>
-        </clipPath>
-        <clipPath id="cEyeR">
-          <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)"/>
-        </clipPath>
-      </defs>
-
-      <ellipse cx="86" cy="198" rx="46" ry="8" fill="url(#casperAura)"/>
-
-      <g id="sparkles">
-        <path class="spark s1" d="M 30 56 L 33 63 L 40 66 L 33 69 L 30 76 L 27 69 L 20 66 L 27 63 Z" fill="#ffd166"/>
-        <path class="spark s2" d="M 156 44 L 158 49 L 163 51 L 158 53 L 156 58 L 154 53 L 149 51 L 154 49 Z" fill="#7dd3fc"/>
-        <path class="spark s3" d="M 148 134 L 150 139 L 155 141 L 150 143 L 148 148 L 146 143 L 141 141 L 146 139 Z" fill="#ffd166"/>
-      </g>
-
-      <g id="armWave">
-        <path d="M 110 112 Q 130 96 140 78 Q 141 68 145 64 Q 149 62 149 71 Q 154 64 158 66 Q 161 68 156 76 Q 163 72 165 76 Q 166 79 158 84 Q 164 84 163 88 Q 161 92 152 92 Q 138 112 117 127 Z"
-              fill="url(#casperBody)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      </g>
-
-      <path d="M 73 106
-               Q 52 112 38 114
-               Q 33 107 28 109 Q 25 111 30 118
-               Q 20 117 20 121 Q 20 125 29 125
-               Q 20 129 22 133 Q 25 136 33 132
-               Q 27 137 30 140 Q 34 142 42 134
-               Q 56 130 68 128
-               Q 66 146 54 166
-               Q 39 188 55 198
-               Q 76 208 108 197
-               Q 132 188 139 171
-               Q 141 165 135 170
-               Q 121 182 96 184
-               Q 74 185 75 170
-               Q 76 158 96 147
-               Q 119 134 118 116
-               Q 117 107 106 105 Z"
-            fill="url(#casperBody)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M 55 129 Q 67 129 73 125" fill="none" stroke="#243554" stroke-width="1.9" stroke-linecap="round"/>
-      <path d="M 88 175 Q 72 182 65 173" fill="none" stroke="#8aa6cc" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
-
-      <g id="headGroup">
-        <path d="M 52 57
-                 Q 48 27 78 19
-                 Q 111 12 127 36
-                 Q 133 50 129 63
-                 Q 139 74 130 85
-                 Q 125 91 118 89
-                 Q 112 103 94 106
-                 Q 77 107 70 94
-                 Q 61 95 57 87
-                 Q 53 81 56 75
-                 Q 51 67 52 57 Z"
-              fill="url(#casperHead)" stroke="#243554" stroke-width="2.2" stroke-linejoin="round"/>
-
-        <ellipse cx="75" cy="34" rx="16" ry="7" transform="rotate(-14 75 34)" fill="#ffffff" opacity=".72"/>
-        <ellipse class="blush" cx="67" cy="83" rx="6.5" ry="3.8" fill="#f472b6"/>
-        <ellipse class="blush" cx="118" cy="79" rx="6.5" ry="3.8" fill="#f472b6"/>
-
-        <path id="browL" d="M 65 49 Q 72 44 79 47" fill="none" stroke="#243554" stroke-width="2.1" stroke-linecap="round"/>
-        <path id="browR" d="M 96 44 Q 104 40 112 45" fill="none" stroke="#243554" stroke-width="2.1" stroke-linecap="round"/>
-
-        <g clip-path="url(#cEyeL)">
-          <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)" fill="#ffffff"/>
-          <ellipse cx="76" cy="56" rx="10" ry="5" fill="#d9e7f8" opacity=".65"/>
-          <g class="eyeIris">
-            <ellipse cx="77" cy="69" rx="6.5" ry="8.5" transform="rotate(-6 77 69)" fill="url(#casperIris)"/>
-            <ellipse cx="77" cy="70" rx="3" ry="4" fill="#1e0636"/>
-            <circle cx="74.5" cy="65.5" r="2.5" fill="#ffffff"/>
-            <circle cx="79.5" cy="73.5" r="1.1" fill="#ffffff" opacity=".85"/>
-          </g>
-          <rect class="eyelid" x="63" y="52" width="26" height="30" fill="#e5effc"/>
-        </g>
-        <ellipse cx="76" cy="67" rx="9.5" ry="13" transform="rotate(-7 76 67)" fill="none" stroke="#243554" stroke-width="2"/>
-
-        <g clip-path="url(#cEyeR)">
-          <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)" fill="#ffffff"/>
-          <ellipse cx="105" cy="53" rx="10" ry="5" fill="#d9e7f8" opacity=".65"/>
-          <g class="eyeIris">
-            <ellipse cx="106" cy="66" rx="6.5" ry="8.5" transform="rotate(-4 106 66)" fill="url(#casperIris)"/>
-            <ellipse cx="106" cy="67" rx="3" ry="4" fill="#1e0636"/>
-            <circle cx="103.5" cy="62.5" r="2.5" fill="#ffffff"/>
-            <circle cx="108.5" cy="70.5" r="1.1" fill="#ffffff" opacity=".85"/>
-          </g>
-          <rect class="eyelid" x="92" y="49" width="26" height="30" fill="#e5effc"/>
-        </g>
-        <ellipse cx="105" cy="64" rx="9.5" ry="13" transform="rotate(-5 105 64)" fill="none" stroke="#243554" stroke-width="2"/>
-
-        <path d="M 86 78 Q 92 73 98 78" fill="none" stroke="#243554" stroke-width="1.9" stroke-linecap="round"/>
-
-        <g id="mouthIdle">
-          <path d="M 81 86 Q 92 90 103 84 Q 98 97 88 96 Q 82 95 81 86 Z" fill="#23314d" stroke="#243554" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M 86 94 Q 92 90 97 93 Q 93 97 86 94 Z" fill="#f4728a"/>
-          <path d="M 79 84 Q 81 86 80 88" fill="none" stroke="#243554" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M 104 82 Q 103 84 105 86" fill="none" stroke="#243554" stroke-width="1.5" stroke-linecap="round"/>
-        </g>
-        <g id="mouthUp">
-          <path d="M 78 84 Q 92 90 106 82 Q 102 100 90 99 Q 80 98 78 84 Z" fill="#1f2c47" stroke="#243554" stroke-width="1.9" stroke-linejoin="round"/>
-          <path d="M 84 95 Q 92 90 99 94 Q 93 100 84 95 Z" fill="#fb7185"/>
-        </g>
-        <g id="mouthDown">
-          <path d="M 83 94 Q 92 86 102 93" fill="none" stroke="#243554" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M 89 96 Q 92 94 95 96" fill="none" stroke="#7c98be" stroke-width="1.4" stroke-linecap="round"/>
-        </g>
-        <g id="mouthShock">
-          <ellipse cx="92" cy="91" rx="5.5" ry="6.8" fill="#1f2c47" stroke="#243554" stroke-width="2"/>
-          <ellipse cx="92" cy="94" rx="3" ry="2" fill="#f4728a"/>
-        </g>
-        <g id="mouthTalk">
-          <ellipse cx="92" cy="90" rx="7.5" ry="6.2" fill="#1f2c47" stroke="#243554" stroke-width="1.9"/>
-          <ellipse cx="92" cy="93" rx="4.5" ry="2.5" fill="#fb7185"/>
-        </g>
-
-        <path id="sweatDrop" d="M 55 44 Q 50 53 55 56 Q 60 53 55 44 Z" fill="#7dd3fc" stroke="#243554" stroke-width="1.4"/>
-        <g id="badgeShock">
-          <circle cx="139" cy="27" r="10" fill="#ff6b6b" stroke="#243554" stroke-width="1.8"/>
-          <text x="139" y="31.5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">!</text>
-        </g>
-        <g id="badgeThink">
-          <circle cx="139" cy="27" r="10" fill="#8ab4ff" stroke="#243554" stroke-width="1.8"/>
-          <text x="139" y="31.5" text-anchor="middle" font-size="13" font-weight="800" fill="#0e1320">?</text>
-        </g>
-      </g>
-    </svg>
   </div>
 </div>
 
@@ -1142,25 +897,6 @@ function showBubble(p, ttl) {
 }
 $('bDismiss').onclick = () => { $('bubble').classList.remove('show'); setExpr(null); };
 $('bRepeat').onclick = () => { unlockVoice(); speak(lastText); };
-$('char').onclick = async () => {
-  unlockVoice();
-  showBubble({ text: 'Checking NSE, BSE, and market wires now…', expr: 'expr-think' }, 4500);
-  try {
-    const res = await api('/api/poll', {});
-    await refresh();
-    showBubble({
-      text: res.kept ? `Found ${res.kept} new material ${res.kept === 1 ? 'story' : 'stories'}.` : 'All caught up — no new material stories.',
-      expr: res.kept ? 'expr-bull' : null
-    }, 5000);
-  } catch (e) {
-    showBubble({ text: 'Check failed: ' + e.message, expr: 'expr-bear' }, 6000);
-  }
-};
-$('cGreet').onclick = () => showBubble({ text: 'Hey! Click any stock chip or ask me for live prices and news.', expr: 'expr-bull' }, 5000);
-$('cToggle').onclick = () => {
-  const min = $('dock').classList.toggle('minimized');
-  $('cToggle').textContent = min ? 'Show Casper' : 'Minimize';
-};
 
 /* ---- feed rendering & filtering ---- */
 function timeAgo(iso) {
